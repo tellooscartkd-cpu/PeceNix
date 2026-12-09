@@ -110,9 +110,9 @@ const rad = w => 8 + Math.sqrt(w.m) * .55, nseg = w => Math.min(520, Math.floor(
 const rnd = (a, b) => a + Math.random() * (b - a);
 const rp = m => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (R - m); return [C + Math.cos(a) * d, C + Math.sin(a) * d]; };
 const EMOV = [2, 1, 2, 4, 4, 3, 1, 2], cells = [], cellById = {};
-for (let c = 0; c < 1600; c++) {   // misma fórmula que el cliente
-  const h = Math.imul(c + 1, 2654435761) >>> 0, gx = c % 40, gy = (c / 40) | 0;
-  const x = gx * 180 + 90 + ((h & 255) / 255 - .5) * 120, y = gy * 180 + 90 + (((h >> 8) & 255) / 255 - .5) * 120;
+for (let c = 0; c < 3600; c++) {   // misma fórmula que el cliente
+  const h = Math.imul(c + 1, 2654435761) >>> 0, gx = c % 60, gy = (c / 60) | 0;
+  const x = gx * 120 + 60 + ((h & 255) / 255 - .5) * 84, y = gy * 120 + 60 + (((h >> 8) & 255) / 255 - .5) * 84;
   if (Math.hypot(x - C, y - C) > R - 150) continue;
   const v = EMOV[(h >>> 16) % 8], f = { id: 'c' + c, x, y, v, sz: 7 + v * 1.8 }; cells.push(f); cellById[f.id] = f;
 }
