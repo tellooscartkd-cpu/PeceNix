@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icon.svg"><meta name="theme-color" content="#0b0720"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="theme-color" content="#0b0720"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pecenix · Arena submarina</title>
 <style>
@@ -98,11 +98,11 @@ input{width:100%;padding:11px 14px;border-radius:14px;border:2px solid var(--ln)
 <div id="how" class="scr hide"><div class="card gd" style="width:min(520px,100%)"><h1 style="font-size:32px;text-align:center">¿Cómo se juega?</h1>
 <h3>Objetivo</h3><p>Come para crecer y llega al top 1. Mientras más grande, más puntos.</p>
 <h3>Controles</h3><p>💻 PC: mueve el mouse para girar; clic o barra espaciadora = ⚡ turbo.<br>📱 Celular: arrastra el dedo (aparece un joystick flotante) y mantén el botón ⚡ para correr. En 🎮 Controles puedes cambiar a modo zurdo, sensibilidad o toque directo.</p>
-<h3>Choques</h3><p>Si tu cabeza toca el cuerpo de otro pez, caes. Si chocan de frente nadie gana ventaja y se decide con una regla justa: nunca mueren los dos. El que golpea de lado gana, sin importar el tamaño.</p>
+<h3>Choques</h3><p>Solo cuenta el hocico. Si el hocico de un pez toca el cuerpo o la cola de otro, el que tocó cae. Si chocan hocico con hocico gana quien apunte mejor al otro; si va parejo, rebotan y nadie muere. Tocar la pared con el hocico también te elimina.</p>
 <h3>Estrangular 🌀</h3><p>Rodea a otro pez con tu cuerpo y sigue girando: el anillo lo aplasta cada vez más hasta matarlo. Si se mantiene encerrado, muere; si sale a tiempo, se salva. Si choca contra tu anillo, te lo comes entero.</p>
 <h3>Poderes</h3><p>🌪️ Giro (giras mucho más) · 🎣 Carnada (suelta una trampa al azar: ⚡ eléctrica, 🕸️ red, ☠️ veneno o 🔀 controles invertidos; botón o tecla T) · ⚡ Velocidad · 🌀 Aspiradora (comida y poderes) · 🔍 Lupa · ✨ x2 (20 s) · 🌟 x5 (15 s) · 💎 x10 (10 s) · 🐚 Arrecife · 🎁 Cofre · 🛡️ Escudo (rebotas y sacas chispas) · 🖐️ Manos (saltas un cuerpo) · 🦷 Mordisco (solo en modo solo).</p>
 <h3>Temporadas</h3><p>Cada mes hay una temporada. Juega 4 horas en total durante el mes para ganar la piel exclusiva. Online, ser top 1 te da tiempo extra.</p>
-<button class="btn" id="howx">Entendido</button></div></div>
+<p style="text-align:center;font-size:12px;opacity:.75;margin:10px 0"><a href="/privacidad" target="_blank" style="color:#ffd23f">Política de privacidad</a> · <a href="/eliminar-cuenta" target="_blank" style="color:#ffd23f">Eliminar mi cuenta</a></p><button class="btn" id="howx">Entendido</button></div></div>
 <div id="ctl" class="scr hide"><div class="card"><h1 style="font-size:30px">Controles</h1>
 <div class="lab">Modo</div><div class="opt" id="cm"><button data-m="auto">Automático</button><button data-m="joy">Joystick</button><button data-m="direct">Toque directo</button></div>
 <div class="lab">Mano</div><div class="opt" id="ch"><button data-l="0">Diestro</button><button data-l="1">Zurdo</button></div>
@@ -719,4 +719,5 @@ function toHome(){menu()}
 $('#wg').onclick=()=>{hideWel();play()};$('#wo').onclick=()=>{if(user){hideWel();$('#onl').click()}else{goAfter=true;atab=0;openAcc()}};$('#tohome').onclick=toHome;
 ui();applyCtrl();cloudInit().then(()=>{if(!welDone)welUI()});showWel();emBack();requestAnimationFrame(frame);
 let bgT=0;setInterval(()=>{if(!document.hidden){bgT=0;return}const n=performance.now();if(!bgT){bgT=n;return}const k=Math.min(3600,Math.floor((n-bgT)/16.667));bgT+=k*16.667;for(let i=0;i<k;i++)step()},500);
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}catch(e){}
 </script></body></html>
