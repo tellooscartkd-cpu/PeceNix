@@ -1,4 +1,4 @@
-// Gusanix · servidor: sirve el juego (index.html), cuentas con recuperación, guardado en la nube y salas en línea.
+// Pecenix · servidor: sirve el juego (index.html), cuentas con recuperación, guardado en la nube y salas en línea.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
@@ -44,8 +44,8 @@ function postJSON(host, pth, headers, body) {
     r.on('error', no); r.setTimeout(10000, () => r.destroy(new Error('timeout'))); r.end(d); });
 }
 async function deliver(c, code) {
-  const txt = 'Tu código de Gusanix es ' + code + '. Vence en 10 minutos. Si no lo pediste, ignóralo.';
-  if (c.k === 'e' && process.env.RESEND_KEY) { await postJSON('api.resend.com', '/emails', { 'Authorization': 'Bearer ' + process.env.RESEND_KEY, 'Content-Type': 'application/json' }, { from: process.env.MAIL_FROM || 'Gusanix <onboarding@resend.dev>', to: [c.v], subject: 'Código de Gusanix: ' + code, text: txt }); return true; }
+  const txt = 'Tu código de Pecenix es ' + code + '. Vence en 10 minutos. Si no lo pediste, ignóralo.';
+  if (c.k === 'e' && process.env.RESEND_KEY) { await postJSON('api.resend.com', '/emails', { 'Authorization': 'Bearer ' + process.env.RESEND_KEY, 'Content-Type': 'application/json' }, { from: process.env.MAIL_FROM || 'Pecenix <onboarding@resend.dev>', to: [c.v], subject: 'Código de Pecenix: ' + code, text: txt }); return true; }
   if (c.k === 'p' && process.env.TWILIO_SID && process.env.TWILIO_TOKEN && process.env.TWILIO_FROM) {
     await postJSON('api.twilio.com', '/2010-04-01/Accounts/' + process.env.TWILIO_SID + '/Messages.json', { 'Authorization': 'Basic ' + Buffer.from(process.env.TWILIO_SID + ':' + process.env.TWILIO_TOKEN).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' }, new URLSearchParams({ To: c.v, From: process.env.TWILIO_FROM, Body: txt }).toString()); return true; }
   console.log('[MODO PRUEBAS] código para ' + c.v + ': ' + code); return false;
@@ -99,14 +99,14 @@ const server = http.createServer((req, res) => {
     fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(404); res.end('Falta index.html'); } else { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate' }); res.end(d); } });
     return;
   }
-  if (req.url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify({ name: 'Gusanix', short_name: 'Gusanix', start_url: '/', scope: '/', display: 'fullscreen', display_override: ['fullscreen', 'standalone'], orientation: 'any', background_color: '#0b0720', theme_color: '#0b0720', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }] })); return; }
+  if (req.url === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' }); res.end(JSON.stringify({ name: 'Pecenix', short_name: 'Pecenix', start_url: '/', scope: '/', display: 'fullscreen', display_override: ['fullscreen', 'standalone'], orientation: 'any', background_color: '#0b0720', theme_color: '#0b0720', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'maskable' }] })); return; }
   if (req.url === '/icon.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }); res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b0720"/><g fill="none" stroke-linecap="round"><path d="M110 380 C150 250 250 430 300 300 S400 170 400 170" stroke="#ff4d8d" stroke-width="64"/><path d="M110 380 C150 250 250 430 300 300 S400 170 400 170" stroke="#ffd23f" stroke-width="28"/></g><circle cx="400" cy="170" r="52" fill="#80ed99"/><circle cx="386" cy="158" r="14" fill="#fff"/><circle cx="416" cy="158" r="14" fill="#fff"/><circle cx="389" cy="160" r="7" fill="#1d1233"/><circle cx="419" cy="160" r="7" fill="#1d1233"/></svg>'); return; }
   res.writeHead(404); res.end('No encontrado');
 });
 
 // ---------- Mundo compartido por sala: bots IA (30), comida y poderes ----------
 const WS = 7200, C = 3600, R = 3500, NBOT = process.env.NBOT !== undefined && process.env.NBOT !== '' ? Math.max(0, +process.env.NBOT || 0) : 30, NPOW = 24;
-const rad = w => 8 + Math.sqrt(w.m) * .55, nseg = w => Math.min(520, Math.floor(10 + w.m * .25));
+const rad = w => (8 + Math.sqrt(w.m) * .55) * (1 + .45 * Math.min(1, Math.max(0, (w.m - 500) / 12000))), nseg = w => Math.min(48, Math.floor(16 + Math.sqrt(w.m) * .12));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const rp = m => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * (R - m); return [C + Math.cos(a) * d, C + Math.sin(a) * d]; };
 const EMOV = [2, 1, 2, 4, 4, 3, 1, 2], cells = [], cellById = {};
@@ -117,7 +117,7 @@ for (let c = 0; c < 3600; c++) {   // misma fórmula que el cliente
   const v = EMOV[(h >>> 16) % 8], f = { id: 'c' + c, x, y, v, sz: 7 + v * 1.8 }; cells.push(f); cellById[f.id] = f;
 }
 const BN = ['Pipo','Lola','Gusi','Max','Nube','Rayo','Kiwi','Toby','Luna','Zeta','Coco','Bimbo','Fufi','Tito','Nina','Bruno','Chispa','Mango','Pelusa','Tango'];
-const PK = [[0, 3], [1, 3], [2, 3], [3, 3], [4, 1.5], [5, .7], [6, 1], [7, 1], [8, 1.5], [9, 1], [10, 1.2], [11, 1.3]];   // 0 velocidad, 1 aspiradora, 2 lupa, 3-5 puntos x2/x5/x10, 6 jardín, 7 piñata, 8 escudo, 9 manos (sin mordisco en línea)
+const PK = [[0, 3], [1, 3], [2, 3], [3, 3], [4, 1.5], [5, .7], [6, 1], [7, 1], [8, 1.5], [9, 1], [10, 1.2], [11, 1.3], [12, 4.5]];   // 0 velocidad, 1 aspiradora, 2 lupa, 3-5 puntos x2/x5/x10, 6 jardín, 7 piñata, 8 escudo, 9 manos (sin mordisco en línea)
 function chain(w) {const s=w.segs,sd=rad(w)*.5,h=s[0];let T=w.tr;if(!T){T=w.tr=[];for(let i=s.length-1;i>=0;i--)T.push({x:s[i].x,y:s[i].y})}
 const L=T[T.length-1];if(!L||(h.x-L.x)**2+(h.y-L.y)**2>=2.25)T.push({x:h.x,y:h.y});
 const n=nseg(w);while(s.length<n){const q=s[s.length-1];s.push({x:q.x,y:q.y})}while(s.length>n)s.pop();
@@ -147,7 +147,7 @@ function aiB(r, b, now, W) {
     for (const o of r.orbs.values()) test(o);
     if (bf !== b.tgt) b.tt = 0; b.tgt = bf;
   }
-  // caza: los agresivos buscan cerrarle el paso a un gusano cercano que no sea más grande
+  // caza: los agresivos buscan cerrarle el paso a un pez cercano que no sea más grande
   if (b.hunt && (b.hunt.until < now || !W.includes(b.hunt.o) || b.hunt.o.alive === 0)) b.hunt = null;
   if (b.agg && !b.hunt && b.tmr % 20 == 0 && Math.random() < .35) {
     let bo = null, bd = 760;
@@ -174,13 +174,13 @@ function aiB(r, b, now, W) {
 }
 function mv(b) {
   const d = b.tang - b.ang, df = Math.atan2(Math.sin(d), Math.cos(d)), tr = .11 / (1 + rad(b) * .02);
-  b.ang += Math.max(-tr, Math.min(tr, df)); const h = b.segs[0]; const k = Math.max(.7, 1 / (1 + Math.max(0, rad(b) - 10) * .008)); h.x += Math.cos(b.ang) * 2.7 * k; h.y += Math.sin(b.ang) * 2.7 * k; chain(b);
+  b.ang += Math.max(-tr, Math.min(tr, df)); const h = b.segs[0]; const k = Math.max(.7, 1 / (1 + Math.max(0, rad(b) - 10) * .008)); const sl = b.stun > Date.now() ? (b.sf || .35) : 1; h.x += Math.cos(b.ang) * 2.7 * k * sl; h.y += Math.sin(b.ang) * 2.7 * k * sl; chain(b);
 }
 function rec(b, id) { b.e.push([id, ++b.q]); if (b.e.length > 12) b.e.shift(); b.ne = 1; }
 function eatB(r, b, now) {
   const h = b.segs[0], rr = rad(b);
   for (const c of cells) { if (Math.abs(h.x - c.x) > 60 || Math.abs(h.y - c.y) > 60 || (r.off.get(c.id) || 0) > now) continue; const dx = h.x - c.x, dy = h.y - c.y; if (dx * dx + dy * dy < (rr + c.sz * .4 + 4) ** 2) { b.m += c.v; r.off.set(c.id, now + 25000); rec(b, c.id); } }
-  for (const [id, o] of r.orbs) { if (Math.abs(h.x - o.x) > 60 || Math.abs(h.y - o.y) > 60) continue; const dx = h.x - o.x, dy = h.y - o.y; if (dx * dx + dy * dy < (rr + o.sz * .4 + 4) ** 2) { b.m += o.v; o.gone = 1; r.orbs.delete(id); rec(b, id); } }
+  for (const [id, o] of r.orbs) { if (Math.abs(h.x - o.x) > 60 || Math.abs(h.y - o.y) > 60) continue; const dx = h.x - o.x, dy = h.y - o.y; if (dx * dx + dy * dy < (rr + o.sz * .4 + 4) ** 2) { if (o.tr) { const tk = o.tk | 0; b.m = Math.max(10, b.m * [.94, 1, .88][tk]); b.stun = Date.now() + [10000, 6000, 10000][tk]; b.sf = [.35, .05, .6][tk]; } else b.m += o.v; o.gone = 1; r.orbs.delete(id); rec(b, id); } }
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function loses(a, b) {
@@ -202,11 +202,11 @@ function hitB(b, W) {
 }
 function addOrbs(r, owner, list, v, ci) {
   list.forEach((q, j) => { const id = 'o' + owner + '_' + j; if (r.orbs.has(id) || !q || q.length != 2) return; r.orbs.set(id, { id, x: +q[0] || 0, y: +q[1] || 0, v, ci: ci | 0, o: 1, sz: 6 + Math.min(v, 8) * 1.2 }); });
-  while (r.orbs.size > 700) { const k = r.orbs.keys().next().value; r.orbs.get(k).gone = 1; r.orbs.delete(k); }
+  while (r.orbs.size > 1500) { const k = r.orbs.keys().next().value; r.orbs.get(k).gone = 1; r.orbs.delete(k); }
 }
 function killB(r, b, by) {
-  b.alive = 0; const n = b.segs.length, v = Math.max(1, b.m * .6 / (n / 2)); b.d = [];
-  for (let i = 0; i < n && b.d.length < 130; i += 2) b.d.push([Math.round(b.segs[i].x), Math.round(b.segs[i].y)]);
+  b.alive = 0; const n = b.segs.length, K = Math.max(8, Math.min(130, Math.floor(36 + Math.sqrt(b.m) * .9), Math.floor(b.m * .7))), v = Math.max(1, b.m * .7 / K), jr = rad(b) * .9; b.d = [];
+  for (let k = 0; k < K; k++) { const sg = b.segs[Math.floor(k * (n - 1) / Math.max(1, K - 1))]; b.d.push([Math.round(sg.x + (Math.random() * 2 - 1) * jr), Math.round(sg.y + (Math.random() * 2 - 1) * jr)]); }
   b.dv = v; b.by = by; b.rt = 60; addOrbs(r, b.id, b.d, v, b.ci);
 }
 function botG(b, full) { const g = { x: Math.round(b.segs[0].x), y: Math.round(b.segs[0].y), a: +b.ang.toFixed(2), m: Math.round(b.m), b: 0, al: 1 }; if (full) { g.n = b.name; g.c = b.ci; g.p = b.pi; g.z = b.z; g.e = b.e; g.q = b.q; } return g; }
@@ -215,7 +215,7 @@ function simulate(r, now) {
   for (const [id, e] of r.peers) {   // cuerpos de jugadores reconstruidos desde la cabeza
     const g = e.g; if (!g || !g.al) { e.bd = null; continue; }
     const x = +g.x || 0, y = +g.y || 0; if (!e.bd) e.bd = { id, m: 10, segs: [{ x, y }] };
-    const bd = e.bd; bd.human = 1; bd.ang = +g.a || 0; bd.m = Math.min(200000, Math.max(10, +g.m || 10)); const h = bd.segs[0];
+    const bd = e.bd; bd.human = 1; bd.ang = +g.a || 0; bd.m = Math.min(1000000, Math.max(10, +g.m || 10)); const h = bd.segs[0];
     const ex = (g.b ? 4.6 : 2.7) * 8, tx = x + Math.cos(bd.ang) * ex, ty = y + Math.sin(bd.ang) * ex;
     if ((h.x - tx) ** 2 + (h.y - ty) ** 2 > 250000) { h.x = tx; h.y = ty; } else { h.x += (tx - h.x) * .7; h.y += (ty - h.y) * .7; }
     chain(bd); W.push(bd);
@@ -239,7 +239,7 @@ function bcast(r) {
   for (const e of r.peers.values()) e.pg = null;
 }
 function snapshot(r, ws, now) {
-  send(ws, { t: 'world', off: [...r.off].filter(([, t]) => t > now).map(([id, t]) => [+id.slice(1), Math.ceil((t - now) / 1000)]), orbs: [...r.orbs.values()].map(o => [o.id, Math.round(o.x), Math.round(o.y), o.v, o.ci]) });
+  send(ws, { t: 'world', off: [...r.off].filter(([, t]) => t > now).map(([id, t]) => [+id.slice(1), Math.ceil((t - now) / 1000)]), orbs: [...r.orbs.values()].map(o => [o.id, Math.round(o.x), Math.round(o.y), o.v, o.ci, o.tr || 0, o.tk || 0]) });
   send(ws, { t: 'pows', list: r.pows });
   const peers = []; for (const [id, e] of r.peers) if (e.ws !== ws && e.g) peers.push({ peer: id, presence: { g: e.g } });
   for (const b of r.bots) if (b.alive) peers.push({ peer: b.id, presence: { g: botG(b, true) } });
@@ -444,13 +444,22 @@ wss.on('connection', (ws, req) => {
         e.killedAt = now; send(ws, { t: 'killed', by: v });
         break;
       }
-      case 'brk': {   // un gusano atrapado más grande rompe el anillo del que lo rodea
+      case 'brk': {   // un pez atrapado más grande rompe el anillo del que lo rodea
         const r = ws.room, e = r && r.peers.get(ws.id); if (!e || !e.g || !e.g.al || !e.bd) return;
         const now = Date.now(); if (e.brkAt && now - e.brkAt < 800) return;
         const ve = r.peers.get(String(m.v || '')); if (!ve || !ve.g || !ve.g.al || !ve.bd) return;
         const lim = rad(ve.bd) * .8 + rad(e.bd) * .7 + 90, h = e.bd.segs[0]; let ok = false;
         for (let i = 0; i < ve.bd.segs.length && !ok; i += 2) { const q = ve.bd.segs[i], dx = h.x - q.x, dy = h.y - q.y; if (dx * dx + dy * dy < lim * lim) ok = true; }
         if (!ok) return; e.brkAt = now; send(ve.ws, { t: 'cut', i: Math.max(2, Math.min(520, +m.i || 6)), by: ws.id });
+        break;
+      }
+      case 'trap': {
+        const r = ws.room, e = r && r.peers.get(ws.id); if (!r || !e || !e.g || !e.g.al) return;
+        const x = Math.round(+m.x), y = Math.round(+m.y); if (!isFinite(x) || !isFinite(y)) return;
+        if (Math.hypot(x - 3600, y - 3600) > 3500 || Math.hypot(x - (+e.g.x || 0), y - (+e.g.y || 0)) > 900) return;
+        let n = 0; for (const o of r.orbs.values()) if (o.tr === ws.id) n++; if (n >= 3) return;
+        const id = 'oT' + (++r.np) + '_' + ws.id; r.orbs.set(id, { id, x, y, v: 4, ci: (e.g.c | 0) & 7, o: 1, sz: 12, tr: ws.id, tk: (+m.k | 0) % 3 < 0 ? 0 : (+m.k | 0) % 3, exp: Date.now() + 60000 });
+        for (const p of r.peers.values()) send(p.ws, { t: 'world', orbs: [[id, x, y, 4, (e.g.c | 0) & 7, ws.id, (+m.k | 0) % 3 < 0 ? 0 : (+m.k | 0) % 3]] });
         break;
       }
       case 'sync': if (ws.room) snapshot(ws.room, ws, Date.now()); break;
@@ -483,9 +492,9 @@ wss.on('connection', (ws, req) => {
 
 setInterval(() => {
   const now = Date.now();
-  for (const r of rooms) { try { simulate(r, now); if ((++r.tk) % 2 === 0) bcast(r); } catch (e) { console.error(e); } }
+  for (const r of rooms) { try { simulate(r, now); if (r.tk % 40 === 0) for (const [id, o] of r.orbs) if (o.exp && o.exp < now) r.orbs.delete(id); if ((++r.tk) % 2 === 0) bcast(r); } catch (e) { console.error(e); } }
 }, 50);
 
 wss.on('error', e => console.log('wss error:', e && e.message)); server.on('error', e => console.log('http error:', e && e.message));
 setInterval(() => { for (const c of wss.clients) { if (c.alive === false) { try { c.terminate(); } catch (e) {} continue; } c.alive = false; try { c.ping(); } catch (e) {} } }, 30000).unref();
-server.listen(PORT, () => console.log('Gusanix en el puerto ' + PORT));
+server.listen(PORT, () => console.log('Pecenix en el puerto ' + PORT));
