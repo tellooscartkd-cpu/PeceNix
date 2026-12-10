@@ -180,7 +180,7 @@ function rec(b, id) { b.e.push([id, ++b.q]); if (b.e.length > 12) b.e.shift(); b
 function eatB(r, b, now) {
   const h = b.segs[0], rr = rad(b);
   for (const c of cells) { if (Math.abs(h.x - c.x) > 60 || Math.abs(h.y - c.y) > 60 || (r.off.get(c.id) || 0) > now) continue; const dx = h.x - c.x, dy = h.y - c.y; if (dx * dx + dy * dy < (rr + c.sz * .4 + 4) ** 2) { b.m += c.v; r.off.set(c.id, now + 25000); rec(b, c.id); } }
-  for (const [id, o] of r.orbs) { if (Math.abs(h.x - o.x) > 60 || Math.abs(h.y - o.y) > 60) continue; const dx = h.x - o.x, dy = h.y - o.y; if (dx * dx + dy * dy < (rr + o.sz * .4 + 4) ** 2) { if (o.tr) { const tk = o.tk | 0; b.m = Math.max(10, b.m * [.94, 1, .88][tk]); b.stun = Date.now() + [10000, 6000, 10000][tk]; b.sf = [.35, .05, .6][tk]; } else b.m += o.v; o.gone = 1; r.orbs.delete(id); rec(b, id); } }
+  for (const [id, o] of r.orbs) { if (Math.abs(h.x - o.x) > 60 || Math.abs(h.y - o.y) > 60) continue; const dx = h.x - o.x, dy = h.y - o.y; if (dx * dx + dy * dy < (rr + o.sz * .4 + 4) ** 2) { if (o.tr) { const tk = o.tk | 0; b.m = Math.max(10, b.m * [.94, 1, .88, 1][tk]); b.stun = Date.now() + [10000, 6000, 10000, 8000][tk]; b.sf = [.35, .05, .6, .7][tk]; } else b.m += o.v; o.gone = 1; r.orbs.delete(id); rec(b, id); } }
 }
 const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function loses(a, b) {
@@ -191,7 +191,7 @@ function loses(a, b) {
   return (s & 1) ? ia < ib : ia >= ib;
 }
 function hitB(b, W) {
-  const h = b.segs[0], rr = rad(b); if (Math.hypot(h.x - C, h.y - C) > R - rr) return { by: null };
+  const h = b.segs[0], rr = rad(b); if (Math.hypot(h.x - C, h.y - C) > R) return { by: null };
   for (const o of W) {
     if (o === b) continue; const or = rad(o), lim = rr * .7 + or * (o.human ? 1.0 : .8), oh = o.segs[0], reach = lim + o.segs.length * or * .5 + 10;
     if (Math.abs(h.x - oh.x) > reach || Math.abs(h.y - oh.y) > reach) continue;
@@ -458,8 +458,8 @@ wss.on('connection', (ws, req) => {
         const x = Math.round(+m.x), y = Math.round(+m.y); if (!isFinite(x) || !isFinite(y)) return;
         if (Math.hypot(x - 3600, y - 3600) > 3500 || Math.hypot(x - (+e.g.x || 0), y - (+e.g.y || 0)) > 900) return;
         let n = 0; for (const o of r.orbs.values()) if (o.tr === ws.id) n++; if (n >= 3) return;
-        const id = 'oT' + (++r.np) + '_' + ws.id; r.orbs.set(id, { id, x, y, v: 4, ci: (e.g.c | 0) & 7, o: 1, sz: 12, tr: ws.id, tk: (+m.k | 0) % 3 < 0 ? 0 : (+m.k | 0) % 3, exp: Date.now() + 60000 });
-        for (const p of r.peers.values()) send(p.ws, { t: 'world', orbs: [[id, x, y, 4, (e.g.c | 0) & 7, ws.id, (+m.k | 0) % 3 < 0 ? 0 : (+m.k | 0) % 3]] });
+        const id = 'oT' + (++r.np) + '_' + ws.id; r.orbs.set(id, { id, x, y, v: 4, ci: (e.g.c | 0) & 7, o: 1, sz: 12, tr: ws.id, tk: Math.abs(+m.k | 0) % 4, exp: Date.now() + 60000 });
+        for (const p of r.peers.values()) send(p.ws, { t: 'world', orbs: [[id, x, y, 4, (e.g.c | 0) & 7, ws.id, Math.abs(+m.k | 0) % 4]] });
         break;
       }
       case 'sync': if (ws.room) snapshot(ws.room, ws, Date.now()); break;
